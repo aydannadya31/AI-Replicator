@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: ai-replicator
+    runtime: node
+    region: frankfurt
+    buildCommand: npm run build
+    startCommand: node dist/server.cjs
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GEMINI_API_KEY
+        sync: false
