@@ -1,16 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { ArchiveItem } from '../types';
-import { listArchivesFromDrive, downloadArchiveFromDrive, deleteArchiveFromDrive } from '../lib/googleDrive';
 import { Search, Tag, Folder, Calendar, RefreshCw, Trash2, Eye, ExternalLink, Loader2, AlertCircle, Sparkles } from 'lucide-react';
 
 interface ArchivePanelProps {
-  accessToken: string;
-  folderId: string;
   onRestoreArchive: (archive: ArchiveItem) => void;
   refreshTrigger: number;
 }
 
-export default function ArchivePanel({ accessToken, folderId, onRestoreArchive, refreshTrigger }: ArchivePanelProps) {
+export default function ArchivePanel({ onRestoreArchive, refreshTrigger }: ArchivePanelProps) {
   const [archives, setArchives] = useState<ArchiveItem[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,61 +17,21 @@ export default function ArchivePanel({ accessToken, folderId, onRestoreArchive, 
   const [selectedCategory, setSelectedCategory] = useState<string>('Hepsi');
   const [selectedTag, setSelectedTag] = useState<string>('Hepsi');
 
-  // Load list of archives from Drive or Local Storage fallback
-  const loadArchives = async () => {
-    if (!accessToken || !folderId) {
-      // Demo / Local storage mode fallback
-      setLoading(true);
-      setError(null);
-      try {
-        const localArchivesJson = localStorage.getItem('chimera_local_archives');
-        if (localArchivesJson) {
-          const parsed = JSON.parse(localArchivesJson);
-          setArchives(parsed);
-        } else {
-          setArchives([]);
-        }
-      } catch (err: any) {
-        console.error("Error loading local archives:", err);
-        setError("Yerel arşiv kayıtları yüklenirken bir hata oluştu: " + err.message);
-      } finally {
-        setLoading(false);
-      }
-      return;
-    }
-
+  // Load list of archives from Local Storage
+  const loadArchives = () => {
     setLoading(true);
     setError(null);
     try {
-      // 1. List JSON files inside folder
-      const files = await listArchivesFromDrive(accessToken, folderId);
-      
-      // 2. Fetch content for each file to populate UI with full details
-      const fetchedItems: ArchiveItem[] = [];
-      
-      // We can parallelize the download of archives to speed it up!
-      const downloadPromises = files.map(async (file: any) => {
-        try {
-          const content = await downloadArchiveFromDrive(accessToken, file.id);
-          return {
-            ...content,
-            id: file.id, // Store file ID for restoring/deleting
-          } as ArchiveItem;
-        } catch (downloadErr) {
-          console.error(`Failed to download archive file ${file.name}:`, downloadErr);
-          return null;
-        }
-      });
-
-      const results = await Promise.all(downloadPromises);
-      for (const item of results) {
-        if (item) fetchedItems.push(item);
+      const localArchivesJson = localStorage.getItem('chimera_local_archives');
+      if (localArchivesJson) {
+        const parsed = JSON.parse(localArchivesJson);
+        setArchives(parsed);
+      } else {
+        setArchives([]);
       }
-
-      setArchives(fetchedItems);
     } catch (err: any) {
-      console.error("Error loading archives from Drive:", err);
-      setError("Google Drive arşiv kayıtları yüklenirken bir hata oluştu: " + err.message);
+      console.error("Error loading local archives:", err);
+      setError("Yerel arşiv kayıtları yüklenirken bir hata oluştu: " + err.message);
     } finally {
       setLoading(false);
     }
@@ -82,36 +39,22 @@ export default function ArchivePanel({ accessToken, folderId, onRestoreArchive, 
 
   useEffect(() => {
     loadArchives();
-  }, [accessToken, folderId, refreshTrigger]);
+  }, [refreshTrigger]);
 
-  const handleDelete = async (id: string, title: string, e: React.MouseEvent) => {
-    e.stopPropagation(); // Avoid triggering restore on click
-    const isDemoMode = !accessToken || !folderId;
-    const confirmed = window.confirm(
-      isDemoMode 
-        ? `'${title}' adlı arşivi tarayıcınızın yerel belleğinden kalıcı olarak silmek istediğinize emin misiniz?` 
-        : `'${title}' adlı arşivi kalıcı olarak Google Drive hesabınızdan silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`
-    );
+  const handleDelete = (id: string, title: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const confirmed = window.confirm(`'${title}' adlı arşivi silmek istediğinize emin misiniz?`);
     if (!confirmed) return;
 
     try {
       setLoading(true);
-      if (isDemoMode) {
-        // Delete from local storage
-        const localArchivesJson = localStorage.getItem('chimera_local_archives');
-        if (localArchivesJson) {
-          const parsed = JSON.parse(localArchivesJson);
-          const filtered = parsed.filter((a: any) => a.id !== id);
-          localStorage.setItem('chimera_local_archives', JSON.stringify(filtered));
-          setArchives(filtered);
-        }
-        alert("Arşiv başarıyla silindi.");
-        return;
+      const localArchivesJson = localStorage.getItem('chimera_local_archives');
+      if (localArchivesJson) {
+        const parsed = JSON.parse(localArchivesJson);
+        const filtered = parsed.filter((a: any) => a.id !== id);
+        localStorage.setItem('chimera_local_archives', JSON.stringify(filtered));
+        setArchives(filtered);
       }
-
-      await deleteArchiveFromDrive(accessToken, id);
-      setArchives(archives.filter(a => a.id !== id));
-      alert("Arşiv başarıyla silindi.");
     } catch (err: any) {
       alert("Arşiv silinemedi: " + err.message);
     } finally {
@@ -137,16 +80,16 @@ export default function ArchivePanel({ accessToken, folderId, onRestoreArchive, 
   });
 
   return (
-    <div id="google-drive-archives-panel" className="bg-[#12141A] border border-[#2A2D35] p-4 rounded-md shadow-sm flex flex-col gap-4">
+    <div id="local-archives-panel" className="bg-[#12141A] border border-[#2A2D35] p-4 rounded-md shadow-sm flex flex-col gap-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#2A2D35] pb-3">
         <div>
           <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
             <Folder className="text-amber-400" size={14} />
-            Google Drive Bulut Arşivi
+            Yerel Arşiv
           </h3>
           <p className="text-[#888DA0] text-[11px] mt-0.5">
-            Kayıtlarınız doğrudan Google Drive hesabınızdaki <span className="text-emerald-400 font-semibold font-mono text-[10px]">AI Style Replication Studio</span> klasöründe güvenle barındırılır.
+            Kayıtlarınız tarayıcınızın yerel deposunda saklanır.
           </p>
         </div>
         
@@ -213,7 +156,7 @@ export default function ArchivePanel({ accessToken, folderId, onRestoreArchive, 
       {loading && archives.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 gap-2">
           <Loader2 className="animate-spin h-6 w-6 text-indigo-500" />
-          <span className="text-[#888DA0] text-xs">Google Drive bağlanılıyor ve arşivler alınıyor...</span>
+          <span className="text-[#888DA0] text-xs">Yerel arşiv kayıtları yükleniyor...</span>
         </div>
       ) : error ? (
         <div className="bg-red-950/20 border border-red-900/50 rounded p-3 flex gap-2.5 text-red-300">
@@ -333,7 +276,7 @@ export default function ArchivePanel({ accessToken, folderId, onRestoreArchive, 
                     <button
                       onClick={(e) => handleDelete(archive.id!, archive.title, e)}
                       className="p-1 text-[#5C6170] hover:text-red-400 hover:bg-red-950/20 rounded transition"
-                      title="Arşivi Google Drive'dan Sil"
+                      title="Arşivi Sil"
                     >
                       <Trash2 size={11} />
                     </button>

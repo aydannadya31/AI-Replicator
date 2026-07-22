@@ -12,8 +12,8 @@ interface PerformancePanelProps {
 
 const MODEL_DATA_STATIC: ModelPerformance[] = [
   {
-    id: 'gemini-3.5-flash',
-    name: 'Gemini 3.5 Flash',
+    id: 'gemini-2.0-flash',
+    name: 'Gemini 2.0 Flash',
     speedMs: 1400,
     accuracy: 88,
     tokensUsed: 120,
@@ -22,24 +22,24 @@ const MODEL_DATA_STATIC: ModelPerformance[] = [
     supportedFeatures: ['Multimodal Analiz', 'Hızlı Yanıt (<1.5s)', 'Düşük Kaynak Tüketimi', 'JSON Schema Çıktısı']
   },
   {
-    id: 'gemini-3.1-pro-preview',
-    name: 'Gemini 3.1 Pro (Pre)',
-    speedMs: 3800,
-    accuracy: 96,
-    tokensUsed: 350,
-    description: 'Üstün muhakeme ve detaylı analiz yeteneğine sahip en güçlü metin ve çoklu ortam modeli. Sanatsal stilleri, kompozisyon kurallarını en ince ayrıntısına kadar çözer.',
-    suitability: 'Karmaşık sanatsal replikasyonlar ve derinlemesine fırça/ışık analizi için en iyisi.',
-    supportedFeatures: ['Gelişmiş Çoklu Ortam Muhakemesi', 'Kompozisyon Çözümleme', 'Derin Stil Çıkarımı', 'Gelişmiş Kodlama/Prompt Üretimi']
-  },
-  {
-    id: 'gemini-3.1-flash-image',
-    name: 'Imagen 3 (Görsel)',
+    id: 'gemini-2.5-flash',
+    name: 'Gemini 2.5 Flash',
     speedMs: 2500,
     accuracy: 92,
     tokensUsed: 250,
-    description: 'Yüksek kaliteli, yüksek çözünürlüklü sanatsal görsel oluşturma modeli. Metin sadakati (metne bağlı kalma) ve fotogerçekçilik konusunda liderdir.',
-    suitability: 'Stili birebir yansıtan, yüksek çözünürlüklü ve sanatsal çıktı görselleri üretmek için kullanılır.',
-    supportedFeatures: ['Yüksek Çözünürlüklü Çıktı', 'Ayrıntılı Metin Sadakati', 'Gerçekçi Işık & Gölge', 'Çoklu Stil Desteği']
+    description: 'Yeni nesil muhakeme ve detaylı analiz yeteneğine sahip çoklu ortam modeli. Sanatsal stilleri, kompozisyon kurallarını yüksek doğrulukla çözer.',
+    suitability: 'Karmaşık sanatsal replikasyonlar ve derinlemesine fırça/ışık analizi için idealdir.',
+    supportedFeatures: ['Gelişmiş Çoklu Ortam Muhakemesi', 'Kompozisyon Çözümleme', 'Derin Stil Çıkarımı', 'Gelişmiş Prompt Üretimi']
+  },
+  {
+    id: 'gemini-2.5-pro',
+    name: 'Gemini 2.5 Pro',
+    speedMs: 3800,
+    accuracy: 96,
+    tokensUsed: 350,
+    description: 'En üstün muhakeme ve en ince detay analizi yeteneğine sahip en güçlü model. Sanatsal stilleri, fırça dokusunu ve kompozisyonu en kapsamlı şekilde çözer.',
+    suitability: 'Profesyonel kalitede stil replikasyonu ve maksimum doğruluk gerektiren işler için en iyisi.',
+    supportedFeatures: ['En Gelişmiş Muhakeme', 'Kusursuz Stil Çıkarımı', 'Maksimum Doğruluk', 'Gelişmiş Kodlama/Prompt Üretimi']
   }
 ];
 
@@ -190,13 +190,13 @@ export default function PerformancePanel({ realMetrics }: PerformancePanelProps)
                   <div className="flex items-center gap-1.5">
                     <span className="font-semibold text-xs text-slate-200">{model.name}</span>
                     <span className={`text-[8px] font-bold px-1.5 py-0.2 rounded uppercase tracking-wider ${
-                      model.id === 'gemini-3.5-flash' 
+                      model.id === 'gemini-2.0-flash' 
                         ? 'bg-sky-950/40 text-sky-400 border border-sky-800/30' 
-                        : model.id === 'gemini-3.1-pro-preview'
+                        : model.id === 'gemini-2.5-flash'
                         ? 'bg-indigo-950/40 text-indigo-400 border border-indigo-800/30'
                         : 'bg-emerald-950/40 text-emerald-400 border border-emerald-800/30'
                     }`}>
-                      {model.id === 'gemini-3.5-flash' ? 'Hızlı' : model.id === 'gemini-3.1-pro-preview' ? 'Muhakeme' : 'Üretim'}
+                      {model.id === 'gemini-2.0-flash' ? 'Hızlı' : model.id === 'gemini-2.5-flash' ? 'Yeni Nesil' : 'Premium'}
                     </span>
                   </div>
                   <div className="flex items-center gap-0.5 text-amber-400 text-[10px]">

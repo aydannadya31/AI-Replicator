@@ -1,12 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { User } from 'firebase/auth';
-import { 
-  initAuth, 
-  googleSignIn, 
-  logout, 
-  getOrCreateFolder, 
-  uploadArchiveToDrive 
-} from './lib/googleDrive';
 import { ArchiveItem, Layer, ModelType } from './types';
 import LayerEditor from './components/LayerEditor';
 import PerformancePanel from './components/PerformancePanel';
@@ -16,9 +8,6 @@ import {
   Sparkles, 
   Layers, 
   Folder, 
-  BarChart3, 
-  Cloud, 
-  LogOut, 
   Upload, 
   ArrowRight, 
   Play, 
@@ -26,25 +15,17 @@ import {
   Bookmark, 
   Plus, 
   Loader2, 
-  User as UserIcon, 
   FileImage, 
   Eye, 
   Grid,
   Info,
   CheckCircle,
   HelpCircle,
-  ExternalLink
+  ExternalLink,
+  Download
 } from 'lucide-react';
 
 export default function App() {
-  // Auth state
-  const [user, setUser] = useState<User | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(null);
-  const [needsAuth, setNeedsAuth] = useState<boolean>(true);
-  const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [driveFolderId, setDriveFolderId] = useState<string | null>(null);
-
   // App UI Navigation
   const [activeTab, setActiveTab] = useState<'workshop' | 'layers' | 'performance' | 'archive'>('workshop');
 
@@ -96,68 +77,6 @@ export default function App() {
   // Refs for hidden inputs
   const analyzeInputRef = useRef<HTMLInputElement | null>(null);
   const referenceInputRef = useRef<HTMLInputElement | null>(null);
-
-  // 1. Initialize Auth on load
-  useEffect(() => {
-    initAuth(
-      (currentUser, token) => {
-        setUser(currentUser);
-        setAccessToken(token);
-        setNeedsAuth(false);
-      },
-      () => {
-        setNeedsAuth(true);
-      }
-    );
-  }, []);
-
-  // 2. Fetch Drive folder ID when access token changes
-  useEffect(() => {
-    const fetchFolder = async () => {
-      if (accessToken) {
-        try {
-          const folderId = await getOrCreateFolder(accessToken);
-          setDriveFolderId(folderId);
-        } catch (err) {
-          console.error("Error getting/creating drive folder:", err);
-        }
-      }
-    };
-    fetchFolder();
-  }, [accessToken]);
-
-  // Handle Google Sign-In
-  const handleLogin = async () => {
-    setIsLoggingIn(true);
-    setAuthError(null);
-    try {
-      const result = await googleSignIn();
-      if (result) {
-        setAccessToken(result.accessToken);
-        setUser(result.user);
-        setNeedsAuth(false);
-      }
-    } catch (err: any) {
-      console.error('Google Sign-In failed:', err);
-      let friendlyMessage = err?.message || 'Giriş işlemi sırasında beklenmeyen bir hata oluştu.';
-      if (friendlyMessage.includes('popup-closed-by-user') || friendlyMessage.includes('cancelled-by-user')) {
-        friendlyMessage = 'Giriş penceresi kapatıldı. Lütfen tekrar deneyin veya "Giriş Yapmadan Demo Modu ile Başla" seçeneğini kullanın.';
-      }
-      setAuthError(friendlyMessage);
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
-
-  const handleLogout = async () => {
-    const confirmed = window.confirm("Oturumu kapatmak istediğinize emin misiniz?");
-    if (!confirmed) return;
-    await logout();
-    setUser(null);
-    setAccessToken(null);
-    setNeedsAuth(true);
-    setDriveFolderId(null);
-  };
 
   // Convert File to base64 helper
   const handleFileChange = (file: File, type: 'analyze' | 'reference') => {
@@ -341,7 +260,7 @@ export default function App() {
     }
   };
 
-  // 5. Archiving to Google Drive & Local Storage Fallback Handler
+  // 5. Archive to Local Storage + .json download
   const handleArchive = async () => {
     if (!archiveTitle) {
       alert("Lütfen arşiv için bir başlık girin.");
@@ -350,7 +269,6 @@ export default function App() {
 
     setIsArchiving(true);
     try {
-      // Create Archive Item JSON
       const archiveItem: ArchiveItem = {
         title: archiveTitle,
         analyzedImage: analyzedImage || '',
@@ -367,34 +285,25 @@ export default function App() {
         modelUsed: selectedModel
       };
 
-      const isDemoMode = !accessToken || !driveFolderId;
+      const localArchivesJson = localStorage.getItem('chimera_local_archives');
+      const localArchives = localArchivesJson ? JSON.parse(localArchivesJson) : [];
+      const newItem = { ...archiveItem, id: `local_${Date.now()}` };
+      localArchives.unshift(newItem);
+      localStorage.setItem('chimera_local_archives', JSON.stringify(localArchives));
 
-      if (isDemoMode) {
-        // Fallback to localStorage in demo mode
-        const localArchivesJson = localStorage.getItem('chimera_local_archives');
-        const localArchives = localArchivesJson ? JSON.parse(localArchivesJson) : [];
-        const newItem = {
-          ...archiveItem,
-          id: `local_${Date.now()}`
-        };
-        localArchives.unshift(newItem);
-        localStorage.setItem('chimera_local_archives', JSON.stringify(localArchives));
-        
-        alert("Tasarımınız tarayıcı yerel belleğine başarıyla arşivlendi (Demo Modu)!");
-        setArchiveModalOpen(false);
-        setArchiveTitle('');
-        setRefreshArchiveTrigger(prev => prev + 1);
-        return;
-      }
+      const blob = new Blob([JSON.stringify(newItem, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${archiveTitle.replace(/[^a-z0-9]/gi, '_')}_${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
 
-      const filename = `archive_${Date.now()}.json`;
-      await uploadArchiveToDrive(accessToken, driveFolderId, filename, archiveItem);
-
-      alert("Tasarımınız Google Drive hesabınıza başarıyla arşivlendi!");
+      alert("Tasarım arşivlendi ve bilgisayarınıza indirildi!");
       setArchiveModalOpen(false);
       setArchiveTitle('');
-      
-      // Trigger refresh on archive panel
       setRefreshArchiveTrigger(prev => prev + 1);
     } catch (err: any) {
       console.error("Archive error:", err);
@@ -562,129 +471,15 @@ export default function App() {
                   : 'text-[#888DA0] hover:text-white'
               }`}
             >
-              Drive Arşivi
+              Arşiv
             </button>
           </nav>
-        </div>
-
-        {/* Auth / User Section */}
-        <div className="flex items-center gap-4">
-          {!user ? (
-            <button
-              onClick={handleLogin}
-              disabled={isLoggingIn}
-              className="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded shadow transition disabled:opacity-50"
-            >
-              {isLoggingIn ? (
-                <Loader2 className="animate-spin h-3.5 w-3.5" />
-              ) : (
-                <Cloud className="h-3.5 w-3.5" />
-              )}
-              Google Bağlantısı
-            </button>
-          ) : (
-            <div className="flex items-center gap-3 bg-[#1A1D24] border border-[#2A2D35] px-2.5 py-1 rounded">
-              {user.photoURL ? (
-                <img src={user.photoURL} alt={user.displayName || ""} className="h-5 w-5 rounded-full border border-[#333742]" referrerPolicy="no-referrer" />
-              ) : (
-                <div className="h-5 w-5 rounded-full bg-slate-800 flex items-center justify-center border border-slate-700">
-                  <UserIcon size={10} className="text-slate-400" />
-                </div>
-              )}
-              <div className="hidden md:block text-left">
-                <div className="text-[10px] font-semibold text-white leading-none">{user.displayName}</div>
-                <div className="text-[8px] text-[#888DA0] font-mono mt-0.5">{user.email}</div>
-              </div>
-              <button
-                onClick={handleLogout}
-                className="p-0.5 text-[#888DA0] hover:text-red-400 transition"
-                title="Çıkış Yap"
-              >
-                <LogOut size={12} />
-              </button>
-            </div>
-          )}
         </div>
       </header>
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 flex flex-col gap-4">
-        {needsAuth ? (
-          /* Landing/Login Screen */
-          <div className="flex-1 flex flex-col items-center justify-center text-center py-16 px-4 max-w-xl mx-auto">
-            <div className="h-14 w-14 rounded bg-indigo-600 flex items-center justify-center shadow-lg mb-6">
-              <Sparkles className="text-white h-7 w-7 animate-pulse" />
-            </div>
-            <h2 className="text-xl font-bold text-white tracking-tight">AI Stil Replikasyon Stüdyosu</h2>
-            <p className="text-[#888DA0] text-xs mt-3 leading-relaxed">
-              Yapay zeka modellerimiz ile görsellerinizi analiz edin, referans stiller kullanarak özel replikasyon formülleri oluşturun ve katmanlı tasarımlar yapın. Tüm çalışmalarınızı Google Drive bulut arşivinizde eş zamanlı olarak saklayın.
-            </p>
-            
-            <div className="mt-6 flex flex-col gap-3 w-full">
-              <button
-                onClick={handleLogin}
-                disabled={isLoggingIn}
-                className="w-full flex items-center justify-center gap-2.5 px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded transition shadow"
-              >
-                {isLoggingIn ? (
-                  <Loader2 className="animate-spin h-4 w-4" />
-                ) : (
-                  <Cloud className="h-4 w-4" />
-                )}
-                Google Hesabımı Bağla ve Başla
-              </button>
-
-              <button
-                onClick={() => {
-                  setUser({
-                    displayName: 'Ziyaretçi Sanatçı',
-                    email: 'visitor@chimera.local',
-                    photoURL: null
-                  } as unknown as User);
-                  setNeedsAuth(false);
-                }}
-                className="w-full flex items-center justify-center gap-2.5 px-5 py-3 bg-[#1A1D24] hover:bg-[#20242D] text-slate-300 border border-[#2A2D35] font-bold text-xs rounded transition shadow"
-              >
-                <Sparkles className="h-4 w-4 text-indigo-400" />
-                Demo Modu ile Başla (Giriş Yapmadan)
-              </button>
-              
-              {authError && (
-                <div className="mt-1 p-3 bg-red-950/20 border border-red-900/40 rounded text-red-300 text-xs text-left flex flex-col gap-1.5">
-                  <div className="flex items-center gap-1.5 font-semibold text-red-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
-                    Giriş Başarısız Oldu
-                  </div>
-                  <p className="text-[11px] leading-relaxed text-red-300/80">
-                    {authError.includes('popup-closed-by-user') || authError.includes('popup-blocked') ? (
-                      <>
-                        Giriş penceresi kapatıldı veya tarayıcınız tarafından engellendi. Tarayıcınızın pop-up engelleyicisini devre dışı bırakın veya bu uygulamayı <strong>Yeni Sekmede</strong> açarak doğrudan çalıştırın.
-                      </>
-                    ) : (
-                      authError
-                    )}
-                  </p>
-                  <a 
-                    href={window.location.href} 
-                    target="_blank" 
-                    rel="noreferrer"
-                    className="mt-1 self-start inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-900/30 hover:bg-red-900/50 border border-red-800/40 text-red-200 rounded text-[10px] font-bold transition"
-                  >
-                    <ExternalLink size={10} />
-                    Uygulamayı Yeni Sekmede Aç
-                  </a>
-                </div>
-              )}
-
-              <span className="text-[9px] text-[#5C6170]">
-                Giriş yapıldığında çalışmalara Google Drive erişimi (`drive.file` kapsamı) verilecektir.
-              </span>
-            </div>
-          </div>
-        ) : (
-          /* Main Workspace Dashboard */
-          <>
-            {/* Tab Views */}
+        {/* Tab Views */}
             {activeTab === 'workshop' && (
               <div className="flex flex-col gap-5">
                 {/* Step Wizard Header */}
@@ -1180,8 +975,8 @@ export default function App() {
                               onClick={() => setArchiveModalOpen(true)}
                               className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-[#1A1D24] hover:bg-[#20242D] border border-[#2A2D35] text-slate-200 text-xs font-bold rounded transition"
                             >
-                              <Cloud size={13} className="text-indigo-400" />
-                              Drive Arşivine Kaydet
+                              <Download size={13} className="text-indigo-400" />
+                              Arşive Kaydet
                             </button>
                           )}
                         </div>
@@ -1279,14 +1074,10 @@ export default function App() {
             {/* Archive tab */}
             {activeTab === 'archive' && (
               <ArchivePanel 
-                accessToken={accessToken || ''} 
-                folderId={driveFolderId || ''}
                 onRestoreArchive={handleRestoreArchive}
                 refreshTrigger={refreshArchiveTrigger}
               />
             )}
-          </>
-        )}
       </main>
 
       {/* Save Archive Modal Dialog */}
@@ -1295,13 +1086,11 @@ export default function App() {
           <div className="bg-[#12141A] border border-[#2A2D35] rounded-md w-full max-w-md shadow-2xl p-5 flex flex-col gap-4 animate-in fade-in zoom-in duration-150">
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-[#5C6170] flex items-center gap-2">
-                <Cloud className="text-indigo-400" />
-                {(!accessToken || !driveFolderId) ? "Yerel Arşive Kaydet" : "Google Drive Arşivine Kaydet"}
+                <Download className="text-indigo-400" />
+                Arşive Kaydet
               </h3>
               <p className="text-xs text-[#888DA0] mt-1">
-                {(!accessToken || !driveFolderId) 
-                  ? "Tasarımınız tarayıcınızın yerel belleğine (Demo Modu) .json formatında aktarılacaktır."
-                  : "Tasarımınız Google Drive hesabınızdaki özel klasörünüze .json formatında aktarılacaktır."}
+                Tasarımınız yerel belleğe kaydedilecek ve .json dosyası olarak bilgisayarınıza indirilecektir.
               </p>
             </div>
 
@@ -1384,14 +1173,12 @@ export default function App() {
           </span>
           <span className="hidden sm:inline">CUDA_CORE: ACTIVE</span>
           <span className="hidden md:inline">MODEL_ACTIVE: {selectedModel.toUpperCase()}</span>
-          <span>DRIVE_ENDPOINT: {driveFolderId ? `/AI_STYLE_REPLICATION/` : `OFFLINE_MODE`}</span>
+          <span>STORAGE: LOCAL</span>
         </div>
         <div className="flex gap-4">
           <span className="hidden sm:inline">ENCODING: FP16</span>
           <span className="hidden sm:inline">SAMPLES: 50/50</span>
-          <span className={`animate-pulse ${driveFolderId ? 'text-green-400' : 'text-amber-400'}`}>
-            ● {driveFolderId ? 'LIVE SYNC ACTIVE' : 'LOCAL SAVING'}
-          </span>
+          <span className="animate-pulse text-amber-400">● LOCAL SAVING</span>
         </div>
       </footer>
     </div>
