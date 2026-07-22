@@ -1,0 +1,6 @@
+{
+  "name": "AI Style Replication & Analysis Studio",
+  "description": "Yapay zeka ile görsel analiz yapan, referans görüntülerle stil kopyalama promptları oluşturan, katman editörlü ve Google Drive arşivleme destekli profesyonel stüdyo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
