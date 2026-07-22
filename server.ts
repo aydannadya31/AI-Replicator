@@ -88,9 +88,10 @@ async function callGeminiWithRetry(params: {
   let delayMs = 1500;
   let currentModel = params.model;
 
-  // Safe fallback list in case the primary model is experiencing high demand (503) or rate limits (429)
+  // Safe fallback list: ordered by reliability. All support image inputs.
   const fallbackModels = ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-2.5-pro"];
-  if (!fallbackModels.includes(currentModel)) {
+  // Prepend the primary model only if it's a known valid model name
+  if (currentModel.startsWith("gemini-") && !fallbackModels.includes(currentModel)) {
     fallbackModels.unshift(currentModel);
   }
 
@@ -110,11 +111,13 @@ async function callGeminiWithRetry(params: {
       const errorMsg = getCleanErrorMessage(error);
       console.warn(`[Gemini] Attempt ${attempt} failed for model ${currentModel}: ${errorMsg}`);
 
-      // Check if it's a 503 (UNAVAILABLE), 429 (RATE_LIMIT), or high demand error
+      // Check if we should try a different model: 503/429 (transient), or model doesn't support image input
       const isTransient = errorMsg.includes("503") || 
                           errorMsg.includes("UNAVAILABLE") || 
                           errorMsg.includes("429") || 
                           errorMsg.includes("high demand") ||
+                          errorMsg.includes("does not support") ||
+                          errorMsg.includes("not found") ||
                           error.status === 503 ||
                           error.code === 503;
 
@@ -179,7 +182,7 @@ app.get("/api/health", (req, res) => {
 
 // 2. Image Style Analysis & Replication Prompt Generator
 app.post("/api/gemini/analyze", async (req, res) => {
-  const { model: modelRequested = "gemini-3.5-flash", analyzedImage, referenceImage } = req.body || {};
+  const { model: modelRequested = "gemini-2.0-flash", analyzedImage, referenceImage } = req.body || {};
   let model = modelRequested;
   try {
 
@@ -350,7 +353,7 @@ app.post("/api/gemini/analyze", async (req, res) => {
 
 // 2.5. Character Reshaping & Prompt Adaptation
 app.post("/api/gemini/reshape", async (req, res) => {
-  const { model: modelRequested = "gemini-3.5-flash", referenceImage, prompt } = req.body || {};
+  const { model: modelRequested = "gemini-2.0-flash", referenceImage, prompt } = req.body || {};
   let model = modelRequested;
   try {
 
