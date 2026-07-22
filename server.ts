@@ -611,28 +611,38 @@ app.post("/api/gemini/generate-image", async (req, res) => {
   }
 });
 
-// Vite Setup for Dev Mode or Serve Dist in Prod
-if (process.env.NODE_ENV !== "production") {
-  const startVite = async () => {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: "spa",
+// Guard: only start listener when NOT running on Vercel
+if (!process.env.VERCEL) {
+  if (process.env.NODE_ENV !== "production") {
+    const startVite = async () => {
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: "spa",
+      });
+      app.use(vite.middlewares);
+      
+      app.listen(PORT, "0.0.0.0", () => {
+        console.log(`Development server running on http://localhost:${PORT}`);
+      });
+    };
+    startVite();
+  } else {
+    const distPath = path.join(process.cwd(), "dist");
+    app.use(express.static(distPath));
+    app.get("*", (req, res) => {
+      res.sendFile(path.join(distPath, "index.html"));
     });
-    app.use(vite.middlewares);
     
     app.listen(PORT, "0.0.0.0", () => {
-      console.log(`Development server running on http://localhost:${PORT}`);
+      console.log(`Production server running on port ${PORT}`);
     });
-  };
-  startVite();
+  }
 } else {
-  const distPath = path.join(process.cwd(), "dist");
-  app.use(express.static(distPath));
-  app.get("*", (req, res) => {
-    res.sendFile(path.join(distPath, "index.html"));
-  });
-  
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Production server running on port ${PORT}`);
-  });
+  // On Vercel: Vercel serves static files natively via outputDirectory in vercel.json.
+  // This Express app is only used for API routes - no static file serving needed.
+  // (The catch-all app.get("*") below is NOT registered on Vercel because it would
+  //  interfere with Vercel's own static file serving. Only API routes are registered.)
 }
+
+// Export for Vercel serverless deployment
+export default app;
