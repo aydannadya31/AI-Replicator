@@ -51,7 +51,7 @@ export default function App() {
   // Input images state
   const [analyzedImage, setAnalyzedImage] = useState<string | null>(null);
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
-  const [selectedModel, setSelectedModel] = useState<ModelType>('gemini-3.5-flash');
+  const [selectedModel, setSelectedModel] = useState<ModelType>('gemini-2.0-flash');
 
   // Analysis result
   const [loadingAnalysis, setLoadingAnalysis] = useState<boolean>(false);
@@ -708,8 +708,9 @@ export default function App() {
                         onChange={(e) => setSelectedModel(e.target.value as ModelType)}
                         className="bg-[#12141A] border border-[#2A2D35] text-slate-200 text-[10px] rounded px-2 py-0.5 focus:outline-none focus:border-indigo-500 cursor-pointer font-semibold"
                       >
-                        <option value="gemini-3.5-flash">Gemini 3.5 Flash (Hızlı)</option>
-                        <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (Gelişmiş)</option>
+                        <option value="gemini-2.0-flash">✨ Gemini 2.0 Flash (Hızlı & Ücretsiz)</option>
+                        <option value="gemini-2.5-flash">🔥 Gemini 2.5 Flash (Yeni Nesil & Ücretsiz)</option>
+                        <option value="gemini-2.5-pro">⚡ Gemini 2.5 Pro (En Gelişmiş & Ücretsiz)</option>
                       </select>
                     </div>
                   </div>
@@ -1125,6 +1126,12 @@ export default function App() {
                             <option value="flux-anime">🎨 Flux Anime (İllüstrasyon, Sanat & Çizgi Karakter)</option>
                             <option value="flux-3d">🎮 Flux 3D (CGI, Oyun Tasarımı & 3 Boyutlu Render)</option>
                             <option value="turbo">🚀 SDXL Turbo (Işık Hızında Sanatsal Replikasyon)</option>
+                            <option value="flux-schnell">💨 Flux Schnell (Hızlı, Hafif & Verimli)</option>
+                            <option value="flux-2-dev">🌟 Flux 2 Dev (Yeni Nesil Flux Önizleme)</option>
+                            <option value="klein">🎯 Klein (4B Parametre, Hızlı & Modern)</option>
+                            <option value="dirtberry">🌿 Dirtberry (Gerçekçi & Doğal Görseller)</option>
+                            <option value="dirtberry-pro">💎 Dirtberry Pro (Yüksek Kalite Gerçekçilik)</option>
+                            <option value="imagen-4">🖼️ Imagen 4 (Google'ın En Yeni Görsel Motoru)</option>
                           </select>
                           <p className="text-[10px] text-[#5C6170] leading-relaxed">
                             {imageGenModel === 'flux' && "Flux, karmaşık sahneleri, yazıları ve detayları en yüksek doğrulukla üreten ödüllü genel amaçlı bir motordur."}
@@ -1132,6 +1139,12 @@ export default function App() {
                             {imageGenModel === 'flux-anime' && "Flux Anime, çizgi roman, anime, dijital illüstrasyon ve sanatsal fırça darbelerinde benzersiz bir performans sergiler."}
                             {imageGenModel === 'flux-3d' && "Flux 3D, CGI animasyon, Unreal Engine tarzı oyun sahneleri ve karmaşık 3 boyutlu materyal derinliği sağlar."}
                             {imageGenModel === 'turbo' && "SDXL Turbo, saniyeler içinde stil transferi üreten ve yaratıcı hız gerektiren projelere uygun ultra hızlı bir motordur."}
+                            {imageGenModel === 'flux-schnell' && "Flux Schnell, orijinal Flux'un hızlandırılmış sürümüdür; daha hızlı üretim, daha düşük kaynak tüketimi sunar."}
+                            {imageGenModel === 'flux-2-dev' && "Flux 2 Dev, Flux'un bir sonraki nesil önizleme sürümüdür; gelişmiş kompozisyon ve stil anlayışı sunar."}
+                            {imageGenModel === 'klein' && "Klein, yalnızca 4 milyar parametreyle hızlı ve modern görseller üreten verimli bir görsel motorudur."}
+                            {imageGenModel === 'dirtberry' && "Dirtberry, doğal ve gerçekçi görseller konusunda uzmanlaşmış, hızlı üretim yapan bir modeldir."}
+                            {imageGenModel === 'dirtberry-pro' && "Dirtberry Pro, yüksek kaliteli gerçekçilik, piksel sanatı ve karmaşık sahneler için geliştirilmiş premium modeldir."}
+                            {imageGenModel === 'imagen-4' && "Imagen 4, Google'ın en yeni görsel üretim motorudur; fotogerçekçi çıktılar ve üstün metin anlayışı sunar."}
                           </p>
                         </div>
 

@@ -1,4 +1,8 @@
-export type ModelType = 'gemini-3.5-flash' | 'gemini-3.1-pro-preview' | 'gemini-3.1-flash-lite-image' | 'gemini-3.1-flash-image';
+// Gemini vision modelleri (görsel analiz için - ücretsiz)
+export type ModelType = 'gemini-2.0-flash' | 'gemini-2.5-flash' | 'gemini-2.5-pro';
+
+// Pollinations AI görsel üretim modelleri (ücretsiz, API anahtarı gerekmez)
+export type ImageGenModel = 'flux' | 'flux-realism' | 'flux-anime' | 'flux-3d' | 'turbo' | 'flux-schnell' | 'flux-2-dev' | 'klein' | 'dirtberry' | 'dirtberry-pro' | 'imagen-4';
 
 export interface ModelPerformance {
   id: ModelType;

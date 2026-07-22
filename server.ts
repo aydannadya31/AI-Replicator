@@ -79,7 +79,7 @@ async function callGeminiWithRetry(params: {
   let currentModel = params.model;
 
   // Safe fallback list in case the primary model is experiencing high demand (503) or rate limits (429)
-  const fallbackModels = ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-latest"];
+  const fallbackModels = ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-2.5-pro"];
   if (!fallbackModels.includes(currentModel)) {
     fallbackModels.unshift(currentModel);
   }
@@ -464,8 +464,8 @@ app.post("/api/gemini/generate-image", async (req, res) => {
       return res.status(400).json({ error: "Görsel oluşturmak için bir prompt gereklidir." });
     }
 
-    // List of active keyless Pollinations AI models
-    const pollinationsModels = ["flux", "flux-realism", "flux-anime", "flux-3d", "turbo"];
+    // List of active keyless Pollinations AI models (ücretsiz, API anahtarı gerekmez)
+    const pollinationsModels = ["flux", "flux-realism", "flux-anime", "flux-3d", "turbo", "flux-schnell", "flux-2-dev", "klein", "dirtberry", "dirtberry-pro", "imagen-4"];
     const isPollinationsModel = pollinationsModels.includes(model);
 
     // If a Pollinations AI model is chosen, or if Gemini API is unavailable, use Pollinations AI for free real generation
@@ -531,7 +531,7 @@ app.post("/api/gemini/generate-image", async (req, res) => {
     try {
       const startTime = Date.now();
       const response = await ai.models.generateContent({
-        model: "gemini-3.1-flash-lite-image",
+        model: "gemini-2.0-flash",
         contents: {
           parts: [{ text: prompt }]
         },
@@ -561,7 +561,7 @@ app.post("/api/gemini/generate-image", async (req, res) => {
           performance: {
             speedMs: endTime - startTime,
             tokensUsed: Math.round(prompt.length / 3) + 200,
-            modelUsed: "gemini-3.1-flash-lite-image"
+            modelUsed: "gemini-2.0-flash"
           },
           isDemo: false
         });
